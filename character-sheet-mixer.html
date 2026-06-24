@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>캐릭터 시트 믹서</title>
+<style>
+  :root {
+    --bg: #09090d;
+    --surface-0: #101016;
+    --surface-1: #16161e;
+    --surface-2: #1e1e28;
+    --surface-3: #282834;
+    --accent: #7f6df2;
+    --accent-dim: rgba(127,109,242,0.12);
+    --accent-glow: rgba(127,109,242,0.25);
+    --text: #dfdce8;
+    --text-2: #a09cb2;
+    --text-3: #6b6780;
+    --border: #2a2938;
+    --border-light: #363445;
+    --green: #5bf2b0;
+    --green-dim: rgba(91,242,176,0.1);
+    --red: #f2637a;
+    --red-dim: rgba(242,99,122,0.1);
+    --yellow: #f2d85b;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont,
+      'Segoe UI', Roboto, 'Noto Sans KR', sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(9,9,13,0.85);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .logo {
+    width: 32px; height: 32px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: grid; place-items: center;
+    font-size: 16px; font-weight: 800; color: #fff;
+    flex-shrink: 0;
+  }
+  .header h1 {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+  .header h1 span {
+    color: var(--text-3);
+    font-weight: 400;
+    margin-left: 8px;
+    font-size: 13px;
+  }
+  .header-actions {
+    display: flex; gap: 8px;
+  }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--surface-3); border-color: var(--border-light); }
+  .btn-accent {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 600;
+  }
+  .btn-accent:hover { filter: brightness(1.15); }
+  .btn-ghost {
+    background: transparent;
+    border-color: transparent;
+  }
+  .btn-ghost:hover { background: var(--surface-2); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-danger { color: var(--red); }
+  .btn-danger:hover { background: var(--red-dim); border-color: var(--red); }
+
+  /* ── EMPTY STATE ── */
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(100vh - 200px);
+    text-align: center;
+    padding: 40px;
+  }
+  .empty-icon {
+    width: 72px; height: 72px;
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    display: grid; place-items: center;
+    font-size: 32px;
+    margin-bottom: 20px;
+  }
+  .empty-state h2 {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .empty-state p {
+    color: var(--text-3);
+    font-size: 14px;
+    max-width: 380px;
+    margin-bottom: 24px;
+    line-height: 1.7;
+  }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(4px);
+    z-index: 200;
+    place-items: center;
+  }
+  .modal-overlay.active { display: grid; }
+  .modal {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    width: min(580px, calc(100vw - 32px));
+    max-height: calc(100vh - 64px);
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.5);
+  }
+  .modal-header {
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-header h3 { font-size: 15px; font-weight: 600; }
+  .modal-body { padding: 20px 22px; flex: 1; overflow-y: auto; }
+  .modal-footer {
+    padding: 14px 22px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .input-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-2);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .text-input {
+    width: 100%;
+    padding: 10px 14px;
+    background: var(--surface-0);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .text-input:focus { border-color: var(--accent); }
+  textarea.text-input {
+    resize: vertical;
+    min-height: 320px;
+    line-height: 1.7;
+    font-size: 13px;
+  }
+  .input-hint {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--text-3);
+    line-height: 1.5;
+  }
+
+  /* ── COLUMN TABS ── */
+  .column-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 28px;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    background: var(--surface-0);
+  }
+  .col-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-2);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: default;
+    white-space: nowrap;
+  }
+  .col-tab .col-color {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .col-tab .remove-col {
+    width: 16px; height: 16px;
+    border-radius: 4px;
+    border: none;
+    background: transparent;
+    color: var(--text-3);
+    cursor: pointer;
+    font-size: 12px;
+    display: grid; place-items: center;
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .col-tab .remove-col:hover {
+    background: var(--red-dim);
+    color: var(--red);
+  }
+
+  /* ── MAIN GRID ── */
+  .mixer-container {
+    padding: 20px 28px 100px;
+  }
+  .element-row {
+    margin-bottom: 16px;
+  }
+  .element-row-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  .element-row-label .pick-status {
+    font-weight: 400;
+    color: var(--text-3);
+    font-size: 11px;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .element-row-label .pick-status.picked {
+    color: var(--green);
+  }
+  .cards-scroll {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    scroll-snap-type: x proximity;
+  }
+  .cards-scroll::-webkit-scrollbar { height: 4px; }
+  .cards-scroll::-webkit-scrollbar-track { background: transparent; }
+  .cards-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* ── CARDS ── */
+  .card {
+    flex: 0 0 280px;
+    min-height: 80px;
+    background: var(--surface-1);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: all 0.18s;
+    position: relative;
+    scroll-snap-align: start;
+  }
+  .card:hover {
+    border-color: var(--border-light);
+    background: var(--surface-2);
+  }
+  .card.selected {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+    box-shadow: 0 0 0 1px var(--accent), 0 4px 20px rgba(127,109,242,0.08);
+  }
+  .card-source {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-3);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .card-source .src-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+  }
+  .card-content {
+    font-size: 13px;
+    color: var(--text-2);
+    line-height: 1.65;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    max-height: 120px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+  }
+  .card-content::-webkit-scrollbar { width: 3px; }
+  .card-content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  .card.selected .card-content { color: var(--text); }
+  .card .check-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: none;
+    place-items: center;
+    font-size: 11px;
+    color: #fff;
+    font-weight: 700;
+  }
+  .card.selected .check-badge { display: grid; }
+
+  /* ── RESULT PANEL ── */
+  .result-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0; right: 0;
+    background: rgba(9,9,13,0.9);
+    backdrop-filter: blur(16px);
+    border-top: 1px solid var(--border);
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 100;
+    transform: translateY(100%);
+    transition: transform 0.25s ease;
+  }
+  .result-bar.visible { transform: translateY(0); }
+  .result-bar .progress-info {
+    font-size: 13px;
+    color: var(--text-2);
+  }
+  .result-bar .progress-info strong {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .progress-track {
+    flex: 1;
+    max-width: 200px;
+    height: 4px;
+    background: var(--surface-3);
+    border-radius: 2px;
+    margin: 0 16px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 0.3s ease;
+  }
+
+  /* ── RESULT MODAL ── */
+  .result-textarea {
+    width: 100%;
+    min-height: 400px;
+    padding: 16px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 13px;
+    font-family: 'D2Coding', 'Fira Code', 'Consolas', monospace;
+    line-height: 1.8;
+    resize: vertical;
+    outline: none;
+    white-space: pre-wrap;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--surface-3);
+    color: var(--text);
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0;
+    transition: all 0.25s;
+    z-index: 300;
+    pointer-events: none;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 640px) {
+    .header { padding: 12px 16px; }
+    .column-tabs { padding: 10px 16px; }
+    .mixer-container { padding: 16px 16px 100px; }
+    .card { flex: 0 0 240px; }
+    .result-bar { padding: 12px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="logo">M</div>
+    <h1>캐릭터 시트 믹서<span>요소별 체리픽</span></h1>
+  </div>
+  <div class="header-actions">
+    <button class="btn" onclick="openClearConfirm()" id="clearAllBtn" style="display:none">
+      ↺ 초기화
+    </button>
+    <button class="btn btn-accent" onclick="openAddModal()">
+      + 텍스트 추가
+    </button>
+  </div>
+</div>
+
+<div id="columnTabs" class="column-tabs" style="display:none"></div>
+
+<div id="emptyState" class="empty-state">
+  <div class="empty-icon">✦</div>
+  <h2>캐릭터 시트를 추가하세요</h2>
+  <p>
+    ■ 요소로 구분된 캐릭터 시트 텍스트를 여러 개 붙여넣으면,
+    요소별로 카드를 비교하고 마음에 드는 걸 골라
+    새로운 시트를 조합할 수 있습니다.
+  </p>
+  <button class="btn btn-accent" onclick="openAddModal()">
+    + 첫 번째 텍스트 추가
+  </button>
+</div>
+
+<div id="mixerContainer" class="mixer-container" style="display:none"></div>
+
+<div id="resultBar" class="result-bar">
+  <div class="progress-info">
+    <strong id="pickedCount">0</strong> / <span id="totalCount">0</span> 선택됨
+  </div>
+  <div class="progress-track">
+    <div class="progress-fill" id="progressFill" style="width:0%"></div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <button class="btn btn-sm" onclick="deselectAll()">선택 해제</button>
+    <button class="btn btn-sm btn-accent" id="generateBtn" onclick="openResultModal()" disabled>
+      결과 생성 →
+    </button>
+  </div>
+</div>
+
+<!-- Add Modal -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>캐릭터 시트 텍스트 추가</h3>
+      <button class="btn btn-ghost btn-sm" onclick="closeAddModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <label class="input-label">이름 (선택)</label>
+      <input type="text" class="text-input" id="blockName" placeholder="예: 버전 A, 캐릭터 1 …">
+      <div style="height:14px"></div>
+      <label class="input-label">시트 텍스트</label>
+      <textarea class="text-input" id="blockText" placeholder="■ 표면 정체     : [이름 / 역할 / 장면 내 위치]
+■ 관계 극성     : [B-1]
+■ 욕망 방향     : [B-2]
+■ 그림자 어젠다 : [...]
+■ 약점 공략     : [...]
+■ 상호작용 루프 : [...]
+■ 루프 균열점   : [...]
+■ 역할↔어젠다  : [...]
+■ 불투명도 계수 : [...]
+■ 행동 시그니처 : [...]
+■ 외형          : [...]
+■ NSFW 특징     : [...]
+■ 말투          : [...]"></textarea>
+      <div class="input-hint">
+        ■ 로 시작하는 요소들을 자동 파싱합니다. 요소 순서나 개수가 달라도 됩니다.
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeAddModal()">취소</button>
+      <button class="btn btn-accent" onclick="addBlock()">추가</button>
+    </div>
+  </div>
+</div>
+
+<!-- Result Modal -->
+<div class="modal-overlay" id="resultModal">
+  <div class="modal" style="width:min(680px, calc(100vw - 32px))">
+    <div class="modal-header">
+      <h3>조합 결과</h3>
+      <button class="btn btn-ghost btn-sm" onclick="closeResultModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <textarea class="result-textarea" id="resultText" readonly></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeResultModal()">닫기</button>
+      <button class="btn btn-accent" onclick="copyResult()">📋 복사</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const COL_COLORS = [
+  '#7f6df2','#f2a85b','#5bbff2','#f2637a','#5bf2b0',
+  '#f25bda','#b8f25b','#f2e55b','#5b8ef2','#f28b5b'
+];
+
+const ELEMENT_ORDER = [
+  '표면 정체','관계 극성','욕망 방향','그림자 어젠다','약점 공략',
+  '상호작용 루프','루프 균열점','역할↔어젠다','불투명도 계수',
+  '행동 시그니처','외형','NSFW 특징','말투'
+];
+
+let blocks = [];       // { id, name, color, elements: { label: content } }
+let selections = {};   // { elementLabel: blockId }
+let nextId = 1;
+
+function parseText(raw) {
+  const elements = {};
+  const parts = raw.split(/(?=■\s*)/);
+  for (const part of parts) {
+    const trimmed = part.trim();
+    if (!trimmed.startsWith('■')) continue;
+    const colonIdx = trimmed.indexOf(':');
+    if (colonIdx === -1) continue;
+    let label = trimmed.substring(1, colonIdx).trim();
+    let content = trimmed.substring(colonIdx + 1).trim();
+    // Remove outer brackets if present
+    if (content.startsWith('[') && content.endsWith(']')) {
+      content = content.substring(1, content.length - 1).trim();
+    }
+    elements[label] = content;
+  }
+  return elements;
+}
+
+function getAllElements() {
+  const seen = new Set();
+  const ordered = [];
+  // First add elements in canonical order
+  for (const el of ELEMENT_ORDER) {
+    for (const b of blocks) {
+      if (b.elements[el]) { seen.add(el); ordered.push(el); break; }
+    }
+  }
+  // Then add any extras not in canonical order
+  for (const b of blocks) {
+    for (const key of Object.keys(b.elements)) {
+      if (!seen.has(key)) { seen.add(key); ordered.push(key); }
+    }
+  }
+  return ordered;
+}
+
+function render() {
+  const empty = document.getElementById('emptyState');
+  const container = document.getElementById('mixerContainer');
+  const tabs = document.getElementById('columnTabs');
+  const bar = document.getElementById('resultBar');
+  const clearBtn = document.getElementById('clearAllBtn');
+
+  if (blocks.length === 0) {
+    empty.style.display = '';
+    container.style.display = 'none';
+    tabs.style.display = 'none';
+    bar.classList.remove('visible');
+    clearBtn.style.display = 'none';
+    return;
+  }
+
+  empty.style.display = 'none';
+  container.style.display = '';
+  tabs.style.display = '';
+  bar.classList.add('visible');
+  clearBtn.style.display = '';
+
+  // Render tabs
+  let tabsHtml = '';
+  for (const b of blocks) {
+    tabsHtml += `<div class="col-tab">
+      <span class="col-color" style="background:${b.color}"></span>
+      ${escHtml(b.name)}
+      <button class="remove-col" onclick="removeBlock(${b.id})" title="삭제">✕</button>
+    </div>`;
+  }
+  tabs.innerHTML = tabsHtml;
+
+  // Render rows
+  const elements = getAllElements();
+  let rowsHtml = '';
+  for (const el of elements) {
+    const sel = selections[el];
+    const picked = sel !== undefined;
+    rowsHtml += `<div class="element-row">
+      <div class="element-row-label">
+        ■ ${escHtml(el)}
+        <span class="pick-status ${picked ? 'picked' : ''}">${picked ? '✓ 선택됨' : '미선택'}</span>
+      </div>
+      <div class="cards-scroll">`;
+
+    for (const b of blocks) {
+      const content = b.elements[el];
+      if (content === undefined) continue;
+      const isSelected = sel === b.id;
+      rowsHtml += `<div class="card ${isSelected ? 'selected' : ''}"
+                        onclick="selectCard('${escAttr(el)}', ${b.id})">
+        <div class="card-source">
+          <span class="src-dot" style="background:${b.color}"></span>
+          ${escHtml(b.name)}
+        </div>
+        <div class="card-content">${escHtml(content)}</div>
+        <div class="check-badge">✓</div>
+      </div>`;
+    }
+
+    rowsHtml += `</div></div>`;
+  }
+  container.innerHTML = rowsHtml;
+
+  // Update progress
+  const totalEls = elements.length;
+  let pickedEls = 0;
+  for (const el of elements) {
+    if (selections[el] !== undefined) pickedEls++;
+  }
+  document.getElementById('pickedCount').textContent = pickedEls;
+  document.getElementById('totalCount').textContent = totalEls;
+  document.getElementById('progressFill').style.width = totalEls ? ((pickedEls / totalEls) * 100) + '%' : '0%';
+  document.getElementById('generateBtn').disabled = pickedEls === 0;
+}
+
+function selectCard(elementLabel, blockId) {
+  if (selections[elementLabel] === blockId) {
+    delete selections[elementLabel];
+  } else {
+    selections[elementLabel] = blockId;
+  }
+  render();
+}
+
+function deselectAll() {
+  selections = {};
+  render();
+}
+
+function addBlock() {
+  const nameInput = document.getElementById('blockName');
+  const textInput = document.getElementById('blockText');
+  const raw = textInput.value.trim();
+  if (!raw) { showToast('텍스트를 입력하세요'); return; }
+
+  const elements = parseText(raw);
+  if (Object.keys(elements).length === 0) {
+    showToast('■ 요소를 찾을 수 없습니다');
+    return;
+  }
+
+  const id = nextId++;
+  const name = nameInput.value.trim() || ('시트 ' + id);
+  const color = COL_COLORS[(blocks.length) % COL_COLORS.length];
+
+  blocks.push({ id, name, color, elements });
+
+  closeAddModal();
+  nameInput.value = '';
+  textInput.value = '';
+  render();
+  showToast(`"${name}" 추가됨 (${Object.keys(elements).length}개 요소)`);
+}
+
+function removeBlock(id) {
+  blocks = blocks.filter(b => b.id !== id);
+  // Clean selections referencing removed block
+  for (const key in selections) {
+    if (selections[key] === id) delete selections[key];
+  }
+  render();
+}
+
+function openClearConfirm() {
+  if (confirm('모든 텍스트와 선택을 초기화할까요?')) {
+    blocks = [];
+    selections = {};
+    nextId = 1;
+    render();
+  }
+}
+
+function generateResult() {
+  const elements = getAllElements();
+  let lines = [];
+  for (const el of elements) {
+    const blockId = selections[el];
+    if (blockId === undefined) continue;
+    const block = blocks.find(b => b.id === blockId);
+    if (!block) continue;
+    const content = block.elements[el];
+    if (content === undefined) continue;
+    lines.push(`■ ${el} : ${content}`);
+  }
+  return lines.join('\n');
+}
+
+function openResultModal() {
+  const result = generateResult();
+  if (!result) { showToast('선택된 요소가 없습니다'); return; }
+  document.getElementById('resultText').value = result;
+  document.getElementById('resultModal').classList.add('active');
+}
+function closeResultModal() {
+  document.getElementById('resultModal').classList.remove('active');
+}
+
+function copyResult() {
+  const text = document.getElementById('resultText').value;
+  navigator.clipboard.writeText(text).then(() => {
+    showToast('복사되었습니다');
+  }).catch(() => {
+    // Fallback
+    const ta = document.getElementById('resultText');
+    ta.select();
+    document.execCommand('copy');
+    showToast('복사되었습니다');
+  });
+}
+
+function openAddModal() {
+  document.getElementById('addModal').classList.add('active');
+  setTimeout(() => document.getElementById('blockText').focus(), 100);
+}
+function closeAddModal() {
+  document.getElementById('addModal').classList.remove('active');
+}
+
+// Close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) overlay.classList.remove('active');
+  });
+});
+
+// ESC to close modals
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
+  }
+});
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function escHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+function escAttr(s) {
+  return s.replace(/'/g, "\\'").replace(/\\/g, '\\\\');
+}
+
+// Init
+render();
+</script>
+</body>
+</html>
